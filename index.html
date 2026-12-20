@@ -262,10 +262,19 @@ function speak(text) {
   };
 
   voice.onerror = (event) => {
-    isSpeaking = false;
-    statusText.textContent = "● VOICE ERROR";
-    console.log(event);
-  };
+  isSpeaking = false;
+
+  if (
+    event.error === "canceled" ||
+    event.error === "interrupted"
+  ) {
+    statusText.textContent = "● ONLINE";
+    return;
+  }
+
+  statusText.textContent = "● VOICE ERROR";
+  console.log("Speech error:", event.error);
+};
 
   synth.speak(voice);
 }
