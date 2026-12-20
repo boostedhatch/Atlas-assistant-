@@ -363,8 +363,7 @@ function listen() {
 
   statusText.textContent = "● ERROR: " + event.error;
 };
-  };
-
+  
   recognition.onend = () => {
     isListening = false;
     orb.classList.remove("listening");
