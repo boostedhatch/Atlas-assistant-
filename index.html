@@ -213,6 +213,8 @@ button:active { transform: scale(.96); }
 const chat = document.getElementById("chat");
 const statusText = document.getElementById("status");
 const orb = document.getElementById("orb");
+  let recognition;
+let autoListen = false;
 
 function addMessage(text, type) {
   const div = document.createElement("div");
