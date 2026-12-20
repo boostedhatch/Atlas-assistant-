@@ -2,14 +2,14 @@
 {
   "name": "Atlas AI Assistant",
   "short_name": "Atlas",
-  "start_url": "/atlas-assistant/",
-  "scope": "/atlas-assistant/",
+  "start_url": "/atlas-assistant-/",
+  "scope": "/atlas-assistant-/",
   "display": "standalone",
   "background_color": "#050b18",
   "theme_color": "#050b18",
   "icons": [
     {
-      "src": "/atlas-assistant/atlas-icon.png",
+      "src": "/atlas-assistant-/atlas-icon.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
