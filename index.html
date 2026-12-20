@@ -328,10 +328,12 @@ function listen() {
     return;
   }
 
-  if (isSpeaking) return;
+  if (isSpeaking || isListening) return;
 
   recognition = new SpeechRecognition();
   autoListen = true;
+  isListening = true;
+
   recognition.lang = "en-US";
   recognition.continuous = false;
   recognition.interimResults = false;
@@ -349,18 +351,38 @@ function listen() {
 
   recognition.onerror = event => {
     console.log("Recognition error:", event.error);
-    statusText.textContent = "● VOICE ERROR";
+
+    if (event.error !== "aborted") {
+      statusText.textContent = "● VOICE ERROR";
+    }
   };
 
   recognition.onend = () => {
+    isListening = false;
     orb.classList.remove("listening");
+
+    if (restartAfterRecognition && autoListen && !isSpeaking) {
+      restartAfterRecognition = false;
+
+      setTimeout(() => {
+        listen();
+      }, 400);
+
+      return;
+    }
 
     if (!isSpeaking) {
       statusText.textContent = "● ONLINE";
     }
   };
 
-  recognition.start();
+  try {
+    recognition.start();
+  } catch (error) {
+    isListening = false;
+    statusText.textContent = "● VOICE ERROR";
+    console.log(error);
+  }
 }
 </script>
 <script>
