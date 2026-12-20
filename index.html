@@ -232,6 +232,7 @@ function speak(text) {
     return;
   }
 
+  autoListen = true;
   synth.cancel();
 
   const voice = new SpeechSynthesisUtterance(text);
@@ -242,18 +243,17 @@ function speak(text) {
 
   voice.onstart = () => {
     statusText.textContent = "● SPEAKING";
+    orb.classList.remove("listening");
   };
 
   voice.onend = () => {
     statusText.textContent = "● ONLINE";
 
-    setTimeout(() => {
-      try {
-        recognition.start();
-      } catch (error) {
-        console.log("Listening restart:", error);
-      }
-    }, 500);
+    if (autoListen) {
+      setTimeout(() => {
+        listen();
+      }, 700);
+    }
   };
 
   voice.onerror = (event) => {
@@ -263,7 +263,6 @@ function speak(text) {
 
   synth.speak(voice);
 }
-
 
 
 async function respond(text) {
