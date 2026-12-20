@@ -216,7 +216,9 @@ const orb = document.getElementById("orb");
   let recognition;
 let autoListen = false;
   let isSpeaking = false;
-
+let isListening = false;
+let restartAfterRecognition = false;
+  
 function addMessage(text, type) {
   const div = document.createElement("div");
   div.className = "message " + type;
