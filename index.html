@@ -251,13 +251,40 @@ function speak(text) {
 }
 
 
-function respond(text) {
-  const reply = "I heard you say: " + text +
-    ". My voice system is working. My AI brain still needs to be connected.";
 
-  addMessage(reply, "atlas");
-  speak(reply);
+async function respond(text) {
+  addMessage("Thinking...", "atlas");
+
+  try {
+    const response = await fetch(
+      "https://aged-butterfly-f0b0.boosted1993eg.workers.dev/",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ message: text })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "AI connection failed.");
+    }
+
+    const reply = data.reply;
+
+    addMessage(reply, "atlas");
+    speak(reply);
+
+  } catch (error) {
+    const reply = "I'm having trouble connecting to my AI brain. " + error.message;
+    addMessage(reply, "atlas");
+    speak(reply);
+  }
 }
+
 
 function sendMessage() {
   const input = document.getElementById("input");
