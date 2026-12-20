@@ -360,6 +360,18 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/Atlas-assistant-/service-worker.js");
   });
 }
+  function toggleVoice() {
+  if (isSpeaking) {
+    window.speechSynthesis.cancel();
+    isSpeaking = false;
+    autoListen = false;
+    statusText.textContent = "● ONLINE";
+    orb.classList.remove("listening");
+    return;
+  }
+
+  listen();
+  }
 </script>
 </body>
 </html>
