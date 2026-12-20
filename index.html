@@ -398,10 +398,23 @@ if ("serviceWorker" in navigator) {
     window.speechSynthesis.cancel();
 
     statusText.textContent = "● ONLINE";
+    orb.classList.remove("listening");
 
-    setTimeout(() => {
-      listen();
-    }, 800);
+    if (isListening && recognition) {
+      restartAfterRecognition = true;
+
+      try {
+        recognition.stop();
+      } catch (error) {
+        console.log(error);
+      }
+    } else {
+      setTimeout(() => {
+        if (autoListen && !isSpeaking && !isListening) {
+          listen();
+        }
+      }, 500);
+    }
 
     return;
   }
