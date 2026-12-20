@@ -1,0 +1,295 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050914">
+<title>ATLAS AI Assistant</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at center, #102443 0%, #070e1c 48%, #03060d 100%);
+  color: white;
+  font-family: Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.app {
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  padding: 28px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.logo {
+  font-size: 25px;
+  letter-spacing: 7px;
+  font-weight: bold;
+  color: #7bcaff;
+}
+
+.status {
+  font-size: 12px;
+  color: #68d9ff;
+}
+
+.orb-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 310px;
+}
+
+.orb {
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #75e4ff, #1679df 38%, #09265e 70%, #020817);
+  box-shadow: 0 0 35px #168dff, 0 0 85px #0864b8;
+  border: 2px solid #71d7ff;
+  animation: pulse 3s infinite ease-in-out;
+  transition: .3s;
+}
+
+@keyframes pulse {
+  0%,100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+.listening {
+  box-shadow: 0 0 50px #00eaff, 0 0 120px #00aaff;
+  animation: pulse .8s infinite;
+}
+
+h2 {
+  margin-top: 38px;
+  letter-spacing: 5px;
+  font-size: 20px;
+}
+
+.subtitle {
+  color: #849bb7;
+  font-size: 13px;
+  margin-top: 5px;
+}
+
+.chat {
+  width: 100%;
+  height: 190px;
+  overflow-y: auto;
+  padding: 12px;
+  background: rgba(10,25,48,.65);
+  border: 1px solid #203b5c;
+  border-radius: 15px;
+  margin-bottom: 20px;
+}
+
+.message {
+  padding: 11px;
+  margin: 8px 0;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.atlas {
+  background: #102c4d;
+  color: #bde6ff;
+}
+
+.user {
+  background: #173e66;
+  text-align: right;
+}
+
+.controls {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 15px;
+  border-radius: 12px;
+  border: 1px solid #31577c;
+  background: #0b192c;
+  color: white;
+  font-size: 14px;
+}
+
+button {
+  border: none;
+  cursor: pointer;
+  color: white;
+  background: #1267b5;
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 16px;
+}
+
+button:active { transform: scale(.96); }
+
+.mic {
+  width: 100%;
+  border-radius: 16px;
+  padding: 19px;
+  font-size: 17px;
+  font-weight: bold;
+  background: linear-gradient(100deg,#0874d1,#1644a4);
+  box-shadow: 0 0 20px #0869c755;
+}
+
+.note {
+  font-size: 11px;
+  color: #718ba8;
+  margin-top: 14px;
+  text-align: center;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+  <div class="logo">ATLAS</div>
+  <div class="status" id="status">● ONLINE</div>
+</header>
+
+<div class="orb-area">
+  <div class="orb" id="orb"></div>
+  <h2>ATLAS</h2>
+  <div class="subtitle">YOUR PERSONAL AI ASSISTANT</div>
+</div>
+
+<div class="chat" id="chat">
+  <div class="message atlas">
+    Hello! I'm Atlas. Your voice interface is ready.
+    Tap the microphone to speak to me.
+  </div>
+</div>
+
+<div class="controls">
+  <input id="input" placeholder="Talk to Atlas..." />
+  <button onclick="sendMessage()">➤</button>
+</div>
+
+<button class="mic" id="mic" onclick="listen()">🎙 TAP TO TALK</button>
+
+<div class="note">
+  ATLAS SYSTEMS • VOICE DEMO VERSION 1.0
+</div>
+
+</div>
+
+<script>
+const chat = document.getElementById("chat");
+const statusText = document.getElementById("status");
+const orb = document.getElementById("orb");
+
+function addMessage(text, type) {
+  const div = document.createElement("div");
+  div.className = "message " + type;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+
+  window.speechSynthesis.cancel();
+
+  const voice = new SpeechSynthesisUtterance(text);
+  voice.rate = 1;
+  voice.pitch = 1;
+  voice.lang = "en-US";
+
+  window.speechSynthesis.speak(voice);
+}
+
+function respond(text) {
+  const reply = "I heard you say: " + text +
+    ". My voice system is working. My AI brain still needs to be connected.";
+
+  addMessage(reply, "atlas");
+  speak(reply);
+}
+
+function sendMessage() {
+  const input = document.getElementById("input");
+  const text = input.value.trim();
+
+  if (!text) return;
+
+  addMessage(text, "user");
+  input.value = "";
+  respond(text);
+}
+
+document.getElementById("input").addEventListener("keydown", e => {
+  if (e.key === "Enter") sendMessage();
+});
+
+function listen() {
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    alert("Voice recognition is not supported in this browser. Try Chrome.");
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+  recognition.lang = "en-US";
+  recognition.continuous = false;
+  recognition.interimResults = false;
+
+  statusText.textContent = "● LISTENING";
+  orb.classList.add("listening");
+
+  recognition.onresult = event => {
+    const text = event.results[0][0].transcript;
+    addMessage(text, "user");
+    respond(text);
+  };
+
+  recognition.onerror = event => {
+    statusText.textContent = "● VOICE ERROR";
+    console.log(event.error);
+  };
+
+  recognition.onend = () => {
+    statusText.textContent = "● ONLINE";
+    orb.classList.remove("listening");
+  };
+
+  recognition.start();
+}
+</script>
+
+</body>
+</html>
