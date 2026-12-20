@@ -322,9 +322,11 @@ function listen() {
     window.SpeechRecognition || window.webkitSpeechRecognition;
 
   if (!SpeechRecognition) {
-    alert("Voice recognition is not supported in this browser. Try Chrome.");
+    alert("Voice recognition is not supported. Try Chrome.");
     return;
   }
+
+  if (isSpeaking) return;
 
   recognition = new SpeechRecognition();
   autoListen = true;
@@ -332,8 +334,10 @@ function listen() {
   recognition.continuous = false;
   recognition.interimResults = false;
 
-  statusText.textContent = "● LISTENING";
-  orb.classList.add("listening");
+  recognition.onstart = () => {
+    statusText.textContent = "● LISTENING";
+    orb.classList.add("listening");
+  };
 
   recognition.onresult = event => {
     const text = event.results[0][0].transcript;
@@ -342,13 +346,16 @@ function listen() {
   };
 
   recognition.onerror = event => {
+    console.log("Recognition error:", event.error);
     statusText.textContent = "● VOICE ERROR";
-    console.log(event.error);
   };
 
   recognition.onend = () => {
-    statusText.textContent = "● ONLINE";
     orb.classList.remove("listening");
+
+    if (!isSpeaking) {
+      statusText.textContent = "● ONLINE";
+    }
   };
 
   recognition.start();
