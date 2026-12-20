@@ -6,10 +6,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#050914">
 <title>ATLAS AI Assistant</title>
-  <link rel="manifest" href="/Atlas-assistant-/manifest.json">
-  <link rel="apple-touch-icon" href="/Atlas-assistant-/atlas-icon.png">
+
+<link rel="manifest" href="/Atlas-assistant-/manifest.json">
+<link rel="apple-touch-icon" href="/Atlas-assistant-/atlas-icon.png">
 <link rel="icon" type="image/png" sizes="512x512" href="/Atlas-assistant-/atlas-icon.png">
-  <link rel="icon" type="image/png" href="/Atlas-assistant-/atlas-icon.png">
 
 <style>
 * { box-sizing: border-box; }
@@ -213,18 +213,35 @@ button:active { transform: scale(.96); }
 const chat = document.getElementById("chat");
 const statusText = document.getElementById("status");
 const orb = document.getElementById("orb");
-  let recognition;
+
+let recognition = null;
 let autoListen = false;
-  let isSpeaking = false;
+let isSpeaking = false;
 let isListening = false;
-let restartAfterRecognition = false;
-  
+let listenTimer = null;
+let speechGeneration = 0;
+
 function addMessage(text, type) {
   const div = document.createElement("div");
   div.className = "message " + type;
   div.textContent = text;
   chat.appendChild(div);
   chat.scrollTop = chat.scrollHeight;
+}
+
+function scheduleListen(delay = 600) {
+  clearTimeout(listenTimer);
+
+  listenTimer = setTimeout(() => {
+    if (!autoListen || isSpeaking) return;
+
+    if (isListening) {
+      scheduleListen(300);
+      return;
+    }
+
+    listen();
+  }, delay);
 }
 
 function speak(text) {
@@ -235,8 +252,13 @@ function speak(text) {
     return;
   }
 
+  clearTimeout(listenTimer);
+
   autoListen = true;
   isSpeaking = true;
+
+  const thisSpeech = ++speechGeneration;
+
   synth.cancel();
 
   const voice = new SpeechSynthesisUtterance(text);
@@ -246,35 +268,39 @@ function speak(text) {
   voice.volume = 1;
 
   voice.onstart = () => {
+    if (thisSpeech !== speechGeneration) return;
+
     statusText.textContent = "● SPEAKING";
     orb.classList.remove("listening");
   };
 
   voice.onend = () => {
+    if (thisSpeech !== speechGeneration) return;
+
     isSpeaking = false;
     statusText.textContent = "● ONLINE";
 
     if (autoListen) {
-      setTimeout(() => {
-        listen();
-      }, 700);
+      scheduleListen(700);
     }
   };
 
   voice.onerror = (event) => {
-  isSpeaking = false;
+    if (thisSpeech !== speechGeneration) return;
 
-  if (
-    event.error === "canceled" ||
-    event.error === "interrupted"
-  ) {
-    statusText.textContent = "● ONLINE";
-    return;
-  }
+    if (
+      event.error === "canceled" ||
+      event.error === "interrupted"
+    ) {
+      return;
+    }
 
-  statusText.textContent = "● VOICE ERROR";
-  console.log("Speech error:", event.error);
-};
+    isSpeaking = false;
+    statusText.textContent = "● VOICE ERROR";
+    console.log("Speech error:", event.error);
+
+    if (autoListen) scheduleListen(700);
+  };
 
   synth.speak(voice);
 }
@@ -306,12 +332,14 @@ async function respond(text) {
     speak(reply);
 
   } catch (error) {
-    const reply = "I'm having trouble connecting to my AI brain. " + error.message;
+    const reply =
+      "I'm having trouble connecting to my AI brain. " +
+      error.message;
+
     addMessage(reply, "atlas");
     speak(reply);
   }
 }
-
 
 function sendMessage() {
   const input = document.getElementById("input");
@@ -324,13 +352,14 @@ function sendMessage() {
   respond(text);
 }
 
-document.getElementById("input").addEventListener("keydown", e => {
-  if (e.key === "Enter") sendMessage();
+document.getElementById("input").addEventListener("keydown", event => {
+  if (event.key === "Enter") sendMessage();
 });
 
 function listen() {
   const SpeechRecognition =
-    window.SpeechRecognition || window.webkitSpeechRecognition;
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
 
   if (!SpeechRecognition) {
     alert("Voice recognition is not supported. Try Chrome.");
@@ -339,95 +368,108 @@ function listen() {
 
   if (isSpeaking || isListening) return;
 
-  recognition = new SpeechRecognition();
+  clearTimeout(listenTimer);
+
+  const activeRecognition = new SpeechRecognition();
+  recognition = activeRecognition;
+
   autoListen = true;
   isListening = true;
 
-  recognition.lang = "en-US";
-  recognition.continuous = false;
-  recognition.interimResults = false;
+  activeRecognition.lang = "en-US";
+  activeRecognition.continuous = false;
+  activeRecognition.interimResults = false;
 
-  recognition.onstart = () => {
+  activeRecognition.onstart = () => {
+    if (recognition !== activeRecognition) return;
+
     statusText.textContent = "● LISTENING";
     orb.classList.add("listening");
   };
 
-  recognition.onresult = event => {
-    const text = event.results[0][0].transcript;
-    addMessage(text, "user");
-    respond(text);
+  activeRecognition.onresult = event => {
+    if (recognition !== activeRecognition) return;
+
+    const spokenText = event.results[0][0].transcript;
+
+    addMessage(spokenText, "user");
+    respond(spokenText);
   };
 
-  recognition.onerror = event => {
-  console.log("Recognition error:", event.error);
+  activeRecognition.onerror = event => {
+    if (recognition !== activeRecognition) return;
 
-  statusText.textContent = "● ERROR: " + event.error;
-};
-  
-  recognition.onend = () => {
+    console.log("Recognition error:", event.error);
+
+    isListening = false;
+    orb.classList.remove("listening");
+    statusText.textContent = "● ERROR: " + event.error;
+
+    if (
+      autoListen &&
+      event.error !== "not-allowed" &&
+      event.error !== "service-not-allowed"
+    ) {
+      scheduleListen(800);
+    }
+  };
+
+  activeRecognition.onend = () => {
+    if (recognition !== activeRecognition) return;
+
     isListening = false;
     orb.classList.remove("listening");
 
-    if (restartAfterRecognition && autoListen && !isSpeaking) {
-      restartAfterRecognition = false;
-
-      setTimeout(() => {
-        listen();
-      }, 400);
-
-      return;
-    }
-
-    if (!isSpeaking) {
+    if (!isSpeaking && statusText.textContent === "● LISTENING") {
       statusText.textContent = "● ONLINE";
     }
   };
 
   try {
-    recognition.start();
+    activeRecognition.start();
   } catch (error) {
     isListening = false;
+    orb.classList.remove("listening");
+
     statusText.textContent = "● VOICE ERROR";
-    console.log(error);
+    console.log("Recognition start error:", error);
+
+    if (autoListen) scheduleListen(1000);
   }
 }
-</script>
-<script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/Atlas-assistant-/service-worker.js");
-  });
-}
-  function toggleVoice() {
+
+function toggleVoice() {
   if (isSpeaking) {
     autoListen = true;
     isSpeaking = false;
+
+    // Invalidate callbacks from the speech we are interrupting.
+    speechGeneration++;
+
     window.speechSynthesis.cancel();
 
     statusText.textContent = "● ONLINE";
     orb.classList.remove("listening");
 
-    if (isListening && recognition) {
-      restartAfterRecognition = true;
-
-      try {
-        recognition.stop();
-      } catch (error) {
-        console.log(error);
-      }
-    } else {
-      setTimeout(() => {
-        if (autoListen && !isSpeaking && !isListening) {
-          listen();
-        }
-      }, 500);
-    }
-
+    // Start listening again after stopping speech.
+    scheduleListen(350);
     return;
   }
 
-  listen();
+  if (!isListening) {
+    autoListen = true;
+    listen();
   }
+}
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register(
+      "/Atlas-assistant-/service-worker.js"
+    );
+  });
+}
 </script>
+
 </body>
 </html>
