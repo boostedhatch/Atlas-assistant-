@@ -359,11 +359,10 @@ function listen() {
   };
 
   recognition.onerror = event => {
-    console.log("Recognition error:", event.error);
+  console.log("Recognition error:", event.error);
 
-    if (event.error !== "aborted") {
-      statusText.textContent = "● VOICE ERROR";
-    }
+  statusText.textContent = "● ERROR: " + event.error;
+};
   };
 
   recognition.onend = () => {
