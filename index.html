@@ -244,6 +244,14 @@ function speak(text) {
 
   voice.onend = () => {
     statusText.textContent = "● ONLINE";
+
+    setTimeout(() => {
+      try {
+        recognition.start();
+      } catch (error) {
+        console.log("Listening restart:", error);
+      }
+    }, 500);
   };
 
   voice.onerror = (event) => {
