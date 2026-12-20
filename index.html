@@ -362,16 +362,14 @@ if ("serviceWorker" in navigator) {
 }
   function toggleVoice() {
   if (isSpeaking) {
-    window.speechSynthesis.cancel();
-    isSpeaking = false;
     autoListen = true;
+    isSpeaking = false;
+    window.speechSynthesis.cancel();
+
     statusText.textContent = "● ONLINE";
     orb.classList.remove("listening");
 
-    setTimeout(() => {
-      listen();
-    }, 500);
-
+    listen();
     return;
   }
 
