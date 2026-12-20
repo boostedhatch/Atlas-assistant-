@@ -234,6 +234,7 @@ function speak(text) {
   }
 
   autoListen = true;
+  isSpeaking = true;
   synth.cancel();
 
   const voice = new SpeechSynthesisUtterance(text);
@@ -248,6 +249,7 @@ function speak(text) {
   };
 
   voice.onend = () => {
+    isSpeaking = false;
     statusText.textContent = "● ONLINE";
 
     if (autoListen) {
@@ -258,13 +260,13 @@ function speak(text) {
   };
 
   voice.onerror = (event) => {
+    isSpeaking = false;
     statusText.textContent = "● VOICE ERROR";
     console.log(event);
   };
 
   synth.speak(voice);
 }
-
 
 async function respond(text) {
   addMessage("Thinking...", "atlas");
