@@ -364,9 +364,14 @@ if ("serviceWorker" in navigator) {
   if (isSpeaking) {
     window.speechSynthesis.cancel();
     isSpeaking = false;
-    autoListen = false;
+    autoListen = true;
     statusText.textContent = "● ONLINE";
     orb.classList.remove("listening");
+
+    setTimeout(() => {
+      listen();
+    }, 500);
+
     return;
   }
 
